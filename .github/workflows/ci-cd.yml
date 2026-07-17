@@ -13,6 +13,7 @@ jobs:
   # ------------------------------------------------------------------
   build-and-test:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,7 +21,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
@@ -37,14 +38,13 @@ jobs:
           path: tests/results.json
 
   # ------------------------------------------------------------------
-  # 2. AI QUALITY GATE — sends any failing cases to the Claude API for
-  #    root-cause analysis and a fix suggestion; comments on the PR.
-  #    Runs even if build-and-test fails, so regressions get triaged.
+  # 2. AI QUALITY GATE
   # ------------------------------------------------------------------
   ai-quality-gate:
     needs: build-and-test
     if: always()
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -52,7 +52,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Download test results
         uses: actions/download-artifact@v4
@@ -78,21 +78,22 @@ jobs:
           path: scripts/ai-report.md
 
   # ------------------------------------------------------------------
-  # 3. DEPLOY — only runs on main, only if tests passed, publishes the
-  #    static site to GitHub Pages (deployment automation / rollback
-  #    is implicit: a failed build-and-test blocks this job entirely).
+  # 3. DEPLOY
   # ------------------------------------------------------------------
   deploy:
     needs: [build-and-test, ai-quality-gate]
     if: github.ref == 'refs/heads/main' && needs.build-and-test.result == 'success'
     runs-on: ubuntu-latest
+
     permissions:
       contents: read
       pages: write
       id-token: write
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
